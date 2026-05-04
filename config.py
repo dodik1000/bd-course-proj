@@ -1,0 +1,11 @@
+SQL_SERVER = "."
+SQL_DATABASE = "BANKKURS"
+SQL_DRIVER = "SQL Server"
+TRUSTED_CONNECTION = True
+
+CONNECTION_STRING = (
+    f"DRIVER={{{SQL_DRIVER}}};"
+    f"SERVER={SQL_SERVER};"
+    f"DATABASE={SQL_DATABASE};"
+    "Trusted_Connection=yes;"
+)

@@ -1,0 +1,26 @@
+USE BANKKURS;
+GO
+
+CREATE FUNCTION fn_GetAnnualSalary(@Salary DECIMAL(18,2))
+RETURNS DECIMAL(18,2)
+AS
+BEGIN
+    RETURN @Salary * 12;
+END;
+GO
+
+CREATE FUNCTION fn_GetDepositIncome(@Amount DECIMAL(18,2), @Rate DECIMAL(5,2), @Months INT)
+RETURNS DECIMAL(18,2)
+AS
+BEGIN
+    RETURN @Amount * (@Rate / 100) / 12 * @Months;
+END;
+GO
+
+CREATE FUNCTION fn_GetClientFullName(@LastName NVARCHAR(50), @FirstName NVARCHAR(50))
+RETURNS NVARCHAR(120)
+AS
+BEGIN
+    RETURN @LastName + N' ' + @FirstName;
+END;
+GO
