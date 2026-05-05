@@ -99,43 +99,75 @@ class BankDAO:
                 FROM AppUsers
                 ORDER BY user_id
             """,
+
             'branches': """
                 SELECT branch_id, city, address, phone, manager_name
                 FROM Branches
                 ORDER BY city
             """,
+
             'employees': """
-                SELECT e.EmployeeID, e.FirstName, e.LastName, ISNULL(e.MiddleName, '') AS MiddleName,
-                       e.Position, e.HireDate, e.Salary, e.BranchID, ISNULL(b.city, 'Не указан') AS BranchCity
-                FROM Employees e
-                LEFT JOIN Branches b ON e.BranchID = b.branch_id
-                ORDER BY e.LastName, e.FirstName
+                SELECT 
+                    EmployeeID,
+                    FirstName,
+                    LastName,
+                    ISNULL(MiddleName, '') AS MiddleName,
+                    Position,
+                    HireDate,
+                    Salary,
+                    dbo.fn_GetAnnualSalary(Salary) AS AnnualSalary,
+                    BranchCity,
+                    BranchAddress
+                FROM vw_EmployeesWithBranches
+                ORDER BY LastName, FirstName
             """,
+
             'clients': """
-                SELECT client_id, first_name, last_name, passport_num,
-                       ISNULL(phone, '') AS phone, ISNULL(email, '') AS email, created_at
+                SELECT 
+                    client_id,
+                    first_name,
+                    last_name,
+                    dbo.fn_GetClientFullName(last_name, first_name) AS full_name,
+                    passport_num,
+                    ISNULL(phone, '') AS phone,
+                    ISNULL(email, '') AS email,
+                    created_at
                 FROM Clients
                 ORDER BY last_name, first_name
             """,
+
             'deposit_types': """
                 SELECT type_id, type_name, interest_rate, term_months
                 FROM DepositTypes
                 ORDER BY type_name
             """,
+
             'deposits': """
-                SELECT d.deposit_id, d.client_id, c.last_name + ' ' + c.first_name AS ClientName,
-                       d.type_id, dt.type_name, d.branch_id, b.city, d.amount, d.open_date, d.status
-                FROM Deposits d
-                JOIN Clients c ON d.client_id = c.client_id
-                JOIN DepositTypes dt ON d.type_id = dt.type_id
-                JOIN Branches b ON d.branch_id = b.branch_id
-                ORDER BY d.open_date DESC, d.deposit_id DESC
+                SELECT 
+                    deposit_id,
+                    ClientName,
+                    type_name,
+                    city,
+                    amount,
+                    open_date,
+                    status
+                FROM vw_DepositsFullInfo
+                ORDER BY open_date DESC, deposit_id DESC
             """,
+
             'operations': """
-                SELECT o.operation_id, o.operation_date, o.client_id,
-                       c.last_name + ' ' + c.first_name AS ClientName,
-                       o.employee_id, ISNULL(e.LastName + ' ' + e.FirstName, 'Не указан') AS EmployeeName,
-                       o.branch_id, b.city, o.operation_type, o.amount, ISNULL(o.description, '') AS description
+                SELECT 
+                    o.operation_id,
+                    o.operation_date,
+                    o.client_id,
+                    dbo.fn_GetClientFullName(c.last_name, c.first_name) AS ClientName,
+                    o.employee_id,
+                    ISNULL(e.LastName + N' ' + e.FirstName, N'Не указан') AS EmployeeName,
+                    o.branch_id,
+                    b.city,
+                    o.operation_type,
+                    o.amount,
+                    ISNULL(o.description, '') AS description
                 FROM Operations o
                 JOIN Clients c ON o.client_id = c.client_id
                 LEFT JOIN Employees e ON o.employee_id = e.EmployeeID
@@ -143,10 +175,17 @@ class BankDAO:
                 ORDER BY o.operation_date DESC, o.operation_id DESC
             """
         }
+
         return BankDAO.fetch_all(queries[table_key])
 
     @staticmethod
     def get_report(date_from=None, date_to=None, branch_id=None, operation_type=None, client_id=None):
+        if date_from and date_to and not branch_id and not operation_type and not client_id:
+            return BankDAO.fetch_all(
+                "EXEC sp_GetOperationsByPeriod ?, ?",
+                [date_from, date_to]
+            )
+
         sql = """
             SELECT 
                 o.operation_id,
